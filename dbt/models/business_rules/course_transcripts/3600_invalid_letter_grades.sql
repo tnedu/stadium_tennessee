@@ -4,16 +4,16 @@
     schema="stg_data_errors"
   )
 }}
-
 {% set error_code = 3600 %}
 
+/* Final Letter Grades must be from a set of accepted values.*/
+{% set accepted_grades = ['A-', 'A', 'A+', 'B-', 'B', 'B+', 'C-', 'C', 'C+', 'D-', 'D', 'D+', 'F', 'I', 'P'] %}
+
 with brule as (
-    select tdoe_error_code, 
-        cast(error_school_year_start as int) as error_school_year_start, 
-        cast(ifnull(error_school_year_end, 9999) as int) as error_school_year_end,
-        tdoe_severity
+    select tdoe_error_code, cast(error_school_year_start as int) as error_school_year_start, cast(ifnull(error_school_year_end, 9999) as int) as error_school_year_end, tdoe_severity
     from {{ source('stadium_tennessee', 'business_rules_year_ranges') }} br
     where br.tdoe_error_code = {{ error_code }}
+        and rule_model = '{{ this.identifier }}'
 ),
 stg_course_transcripts as (
     select  ct.*,

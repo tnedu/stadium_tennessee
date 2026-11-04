@@ -4,16 +4,17 @@
     schema="stg_data_errors"
   )
 }}
-
 {% set error_code = 3601 %}
 
+/* Final Numeric Grades must be between {{ min_grade }} and {{ max_grade }} (inclusive) or null. */
+{% set min_grade = 0 %}
+{% set max_grade = 105 %}
+
 with brule as (
-    select tdoe_error_code, 
-        cast(error_school_year_start as int) as error_school_year_start, 
-        cast(ifnull(error_school_year_end, 9999) as int) as error_school_year_end,
-        tdoe_severity
+    select tdoe_error_code, cast(error_school_year_start as int) as error_school_year_start, cast(ifnull(error_school_year_end, 9999) as int) as error_school_year_end, tdoe_severity
     from {{ source('stadium_tennessee', 'business_rules_year_ranges') }} br
     where br.tdoe_error_code = {{ error_code }}
+        and rule_model = '{{ this.identifier }}'
 ),
 stg_course_transcripts as (
     select  ct.*,
