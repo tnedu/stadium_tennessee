@@ -1,7 +1,8 @@
 {{
   config(
     materialized="table",
-    schema="wh"
+    schema="wh",
+    enabled=false
   )
 }}
 
@@ -74,7 +75,8 @@ student_daily_course_sections as (
      * x calendar date x course section.
      *
      * Multiple StudentSectionAssociations for the same section remain
-     * separate here. They are not silently deduplicated.
+     * separate. Their identity is carried by
+     * k_student_course_section_period.
      */
     select
         periods.k_student_course_section_period,
@@ -116,19 +118,27 @@ student_daily_course_sections as (
         schedule.has_section_schedule_issue
 
     from student_course_section_periods periods
+
     join course_section_daily_schedules schedule
-        on schedule.k_course_section = periods.k_course_section
-        and schedule.calendar_date >= periods.effective_begin_date
+        on schedule.k_course_section =
+            periods.k_course_section
+
+        and schedule.calendar_date >=
+            periods.effective_begin_date
+
         and (
             periods.effective_end_date is null
-            or schedule.calendar_date <= periods.effective_end_date
+            or schedule.calendar_date <=
+                periods.effective_end_date
         )
+
 ),
+
 student_daily_course_section_values as (
 
     /*
-     * Build the full reporting object and the smaller overlap-check
-     * object after the section/date applicability join.
+     * Build one complete reporting object per applicable
+     * StudentSectionAssociation/date.
      */
     select
         tenant_code,
@@ -153,6 +163,11 @@ student_daily_course_section_values as (
         has_section_schedule_issue,
 
         {% set section_fields = [
+            [
+                'k_student_course_section_period',
+                'k_student_course_section_period'
+            ],
+            ['begin_date', 'begin_date'],
             ['k_course_section', 'k_course_section'],
             ['k_course', 'k_course'],
             ['section_id', 'section_id'],
@@ -179,7 +194,10 @@ student_daily_course_section_values as (
         ) %}
 
         {% do section_fields.append(
-            ['scheduled_minutes_without_overlap', 'scheduled_minutes_without_overlap']
+            [
+                'scheduled_minutes_without_overlap',
+                'scheduled_minutes_without_overlap'
+            ]
         ) %}
 
         {% do section_fields.append(
@@ -187,49 +205,22 @@ student_daily_course_section_values as (
         ) %}
 
         {% do section_fields.append(
-            ['has_section_schedule_issue', 'has_section_schedule_issue']
+            [
+                'has_section_schedule_issue',
+                'has_section_schedule_issue'
+            ]
         ) %}
 
         {{ edu_edfi_source.json_object_construct(
             section_fields
-        ) }} as course_section,
-
-        /*
-         * Compact object used only for student-level overlap detection.
-         *
-         * Meeting times are flattened in place across class periods,
-         * avoiding repeated traversal of class_periods[] during every
-         * section-pair comparison.
-         */
-        named_struct(
-            'k_course_section',
-                k_course_section,
-
-            'course_code',
-                course_code,
-
-            'section_id',
-                section_id,
-
-            'is_schedule_exempt',
-                coalesce(
-                    is_schedule_exempt,
-                    false
-                ),
-
-            'meeting_times',
-                flatten(
-                    transform(
-                        class_periods,
-                        class_period ->
-                            class_period.meeting_times
-                    )
-                )
-        ) as course_section_overlap_check
+        ) }} as course_section
 
     from student_daily_course_sections
+
 ),
+
 student_daily_schedule_rollup as (
+
     /*
      * Grain:
      * One student-school enrollment x calendar date.
@@ -258,11 +249,6 @@ student_daily_schedule_rollup as (
             order_by='first_start_time, course_code, section_id'
         ) }} as course_sections,
 
-        {{ edu_edfi_source.json_array_agg(
-            'course_section_overlap_check',
-            order_by='first_start_time, course_code, section_id'
-        ) }} as course_section_overlap_checks,
-
         count(*) as course_section_count,
 
         sum(
@@ -270,8 +256,8 @@ student_daily_schedule_rollup as (
         ) as total_scheduled_minutes,
 
         /*
-         * Overlap has been removed within each section, but not between
-         * different sections assigned to the student.
+         * Overlap has been removed within each individual section,
+         * but not between different sections assigned to the student.
          */
         sum(
             scheduled_minutes_without_overlap
@@ -295,118 +281,166 @@ student_daily_schedule_rollup as (
         calendar_date
 
 ),
-student_daily_schedule_overlap_candidates as (
+
+student_course_section_overlaps as (
+
     /*
-     * Remove schedule-exempt sections once, before performing any
-     * pairwise meeting-time comparisons.
+     * Grain:
+     * One conflicting StudentSectionAssociation pair per
+     * student-school enrollment and calendar date.
+     *
+     * Pair canonicalization and schedule-exempt filtering have already
+     * occurred in the overlap BLD pipeline.
      */
     select
-        *,
-        filter(
-            course_section_overlap_checks,
-            section ->
-                not coalesce(
-                    section.is_schedule_exempt,
-                    false
-                )
-        ) as overlap_candidate_sections
-    from student_daily_schedule_rollup
+        tenant_code,
+        school_year,
+
+        k_school,
+        k_student_school_association,
+        k_student,
+
+        calendar_date,
+
+        k_student_course_section_period,
+        k_course_section,
+        course_code,
+        section_id,
+
+        k_overlapping_student_course_section_period,
+        k_overlapping_course_section,
+        overlapping_course_code,
+        overlapping_section_id
+
+    from {{ ref('bld_ef3__student_course_section_overlap') }}
+
 ),
-student_daily_schedule_issues as (
+
+student_course_section_overlap_values as (
 
     select
-        * except (
-            course_section_overlap_checks,
-            overlap_candidate_sections
-        ),
+        tenant_code,
+        school_year,
 
-        /*
-         * Compare each section pair once. An empty or single-element
-         * candidate array naturally produces an empty result.
-         *
-         * For now, pair ordering uses k_course_section. We still need to
-         * change this to StudentSectionAssociation identity so repeated
-         * assignments to the same section can be compared.
-         */
-        flatten(
-            transform(
-                overlap_candidate_sections,
-                section_a ->
-                    transform(
-                        filter(
-                            overlap_candidate_sections,
-                            section_b ->
-                                section_a.k_course_section < section_b.k_course_section
-                                and exists(
-                                    section_a.meeting_times,
-                                    time_a ->
-                                        exists(
-                                            section_b.meeting_times,
-                                            time_b ->
-                                                time_a.start_time < time_b.end_time
-                                                and time_b.start_time < time_a.end_time
-                                        )
-                                )
-                        ),
-                        section_b ->
-                            named_struct(
-                                'k_course_section',
-                                    section_a.k_course_section,
+        k_school,
+        k_student_school_association,
+        k_student,
 
-                                'course_code',
-                                    section_a.course_code,
+        calendar_date,
 
-                                'section_id',
-                                    section_a.section_id,
+        k_student_course_section_period,
+        k_overlapping_student_course_section_period,
 
-                                'overlaps_with',
-                                    named_struct(
-                                        'k_course_section',
-                                            section_b.k_course_section,
+        {{ edu_edfi_source.json_object_construct([
+            [
+                'k_student_course_section_period',
+                'k_student_course_section_period'
+            ],
+            ['k_course_section', 'k_course_section'],
+            ['course_code', 'course_code'],
+            ['section_id', 'section_id'],
+            [
+                'overlaps_with',
+                edu_edfi_source.json_object_construct([
+                    [
+                        'k_student_course_section_period',
+                        'k_overlapping_student_course_section_period'
+                    ],
+                    [
+                        'k_course_section',
+                        'k_overlapping_course_section'
+                    ],
+                    [
+                        'course_code',
+                        'overlapping_course_code'
+                    ],
+                    [
+                        'section_id',
+                        'overlapping_section_id'
+                    ]
+                ])
+            ]
+        ]) }} as overlapping_course_section
 
-                                        'course_code',
-                                            section_b.course_code,
+    from student_course_section_overlaps
 
-                                        'section_id',
-                                            section_b.section_id
-                                    )
-                            )
-                    )
-            )
-        ) as overlapping_course_sections
+),
 
-    from student_daily_schedule_overlap_candidates
+student_course_section_overlap_rollup as (
+
+    /*
+     * Grain:
+     * One student-school enrollment x calendar date.
+     */
+    select
+        tenant_code,
+        school_year,
+
+        k_school,
+        k_student_school_association,
+        k_student,
+
+        calendar_date,
+
+        {{ edu_edfi_source.json_array_agg(
+            'overlapping_course_section',
+            order_by='
+                k_student_course_section_period,
+                k_overlapping_student_course_section_period
+            '
+        ) }} as overlapping_course_sections
+
+    from student_course_section_overlap_values
+
+    group by
+        tenant_code,
+        school_year,
+        k_school,
+        k_student_school_association,
+        k_student,
+        calendar_date
 
 ),
 
 formatted as (
 
     select
-        k_student,
-        k_school,
-        k_student_school_association,
+        schedules.k_student,
+        schedules.k_school,
+        schedules.k_student_school_association,
 
-        tenant_code,
-        school_year,
+        schedules.tenant_code,
+        schedules.school_year,
 
-        calendar_date,
+        schedules.calendar_date,
 
-        is_school_day,
-        is_missing_calendar_date,
+        schedules.is_school_day,
+        schedules.is_missing_calendar_date,
 
-        course_sections,
-        course_section_count,
+        schedules.course_sections,
+        schedules.course_section_count,
 
-        total_scheduled_minutes,
-        total_scheduled_minutes_without_section_overlap,
+        schedules.total_scheduled_minutes,
+        schedules.total_scheduled_minutes_without_section_overlap,
 
-        has_section_schedule_issue,
+        schedules.has_section_schedule_issue,
 
-        size(overlapping_course_sections) > 0 as has_course_section_overlap,
+        overlaps.k_student_school_association is not null
+            as has_course_section_overlap,
 
-        overlapping_course_sections
+        overlaps.overlapping_course_sections
 
-    from student_daily_schedule_issues
+    from student_daily_schedule_rollup schedules
+
+    left join student_course_section_overlap_rollup overlaps
+        on overlaps.k_student_school_association =
+            schedules.k_student_school_association
+
+        and overlaps.k_student =
+            schedules.k_student
+
+        and overlaps.calendar_date =
+            schedules.calendar_date
 
 )
 

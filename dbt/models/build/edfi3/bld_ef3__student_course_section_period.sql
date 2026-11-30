@@ -108,7 +108,7 @@ student_course_section_periods as (
                 sections.end_date,
                 enrollments.enrollment_end_date
             )
-        end as effective_end_date
+        end::date as effective_end_date
 
     from student_section_associations sections
 
