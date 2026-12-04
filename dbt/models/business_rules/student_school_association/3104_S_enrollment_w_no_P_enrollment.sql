@@ -30,7 +30,7 @@ primary_enroll_ordered as (
         ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd')) as exit_date,
         max(ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))) over (
             partition by student_unique_id, school_year
-            order by entry_date, exit_withdraw_date
+            order by entry_date, ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))
             rows between unbounded preceding and 1 preceding) as prev_max_exit
     from stg_student_school_associations
     where is_primary_school = true
