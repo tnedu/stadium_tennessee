@@ -5,18 +5,14 @@
   )
 }}
 
-with student_course_section_schedules as (
-    /*
-     * One row per student-school enrollment episode x
-     * StudentSectionAssociation.
-     */
+with student_course_section_periods as (
     select
         k_course_section,
         tenant_code,
         school_year,
         effective_begin_date,
         effective_end_date
-    from {{ ref('fct_student_course_section_schedule') }}
+    from {{ ref('bld_ef3__student_course_section_period') }}
 ),
 
 section_student_intervals as (
@@ -36,7 +32,7 @@ section_student_intervals as (
             effective_end_date,
             date('9999-12-31')
         ) as effective_end_date_bound
-    from student_course_section_schedules
+    from student_course_section_periods
     where effective_begin_date is not null
 ),
 interval_running_end as (
@@ -80,12 +76,18 @@ interval_groups as (
         sum(
             case
                 when previous_max_effective_end_date is null
-                    or effective_begin_date > dateadd(
-                        day,
-                        1,
-                        previous_max_effective_end_date
-                    )
-                then 1
+                    then 1
+
+                when previous_max_effective_end_date = date('9999-12-31')
+                    then 0
+
+                when effective_begin_date > dateadd(
+                    day,
+                    1,
+                    previous_max_effective_end_date
+                )
+                    then 1
+
                 else 0
             end
         ) over (

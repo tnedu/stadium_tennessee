@@ -29,8 +29,17 @@ singleton_meeting_times as (
         partition by k_class_period
     ) = 1
 ),
-sum_meeting_time_durations as (
-    select k_class_period, sum(meeting_time_duration) as period_duration
+meeting_time_summary as (
+    /*
+     * Grain: One class period.
+     *
+     * Calculate the total configured duration and earliest
+     * meeting start time for chronological sorting.
+     */
+    select
+        k_class_period,
+        min(military_start_time) as first_start_time,
+        sum(meeting_time_duration) as period_duration
     from meeting_times
     group by k_class_period
 ),
@@ -110,7 +119,8 @@ formatted as (
         class_periods.class_period_name,
         class_periods.is_official_attendance_period,
         {{ edu_edfi_source.json_array_size('v_meeting_times') }} as meeting_time_count,
-        sum_meeting_time_durations.period_duration,
+        meeting_time_summary.first_start_time,
+        meeting_time_summary.period_duration,
         unique_meeting_time_durations.period_unique_duration as period_duration_without_overlap,
         singleton_meeting_times.start_time,
         singleton_meeting_times.end_time,
@@ -134,8 +144,8 @@ formatted as (
     from class_periods
     left join singleton_meeting_times
         on singleton_meeting_times.k_class_period = class_periods.k_class_period
-    left join sum_meeting_time_durations
-        on sum_meeting_time_durations.k_class_period = class_periods.k_class_period
+    left join meeting_time_summary
+        on meeting_time_summary.k_class_period = class_periods.k_class_period
     join dim_school
         on class_periods.k_school = dim_school.k_school
     left join meeting_time_overlaps
