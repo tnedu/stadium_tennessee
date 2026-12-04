@@ -54,111 +54,62 @@ bell_schedule_date_status as (
         on calendar_dates.k_school = dim_school.k_school
         and calendar_dates.calendar_date = bell_schedule_dates.calendar_date
 ),
+bell_schedule_date_summary as (
+    select
+        k_bell_schedule,
+        min(calendar_date) as first_date,
+        max(calendar_date) as last_date,
+        count(*) as date_count,
+
+        concat(
+            {% for day, label in [
+                (1, 'M'),
+                (2, 'T'),
+                (3, 'W'),
+                (4, 'R'),
+                (5, 'F'),
+                (6, 'S'),
+                (7, 'U')
+            ] %}
+                case
+                    when max(
+                        case
+                            when {{ day_of_week('calendar_date') }} = {{ day }}
+                            then 1 else 0
+                        end
+                    ) = 1
+                    then '{{ label }}'
+                    else ''
+                end
+                {% if not loop.last %}, {% endif %}
+            {% endfor %}
+        ) as inferred_weekdays
+
+    from bell_schedule_date_status
+    group by k_bell_schedule
+),
 non_school_dates as (
     select
         k_bell_schedule,
-
         {{ edu_edfi_source.json_array_agg(
             'calendar_date',
             order_by='calendar_date'
         ) }} as non_school_dates
-
     from bell_schedule_date_status
-
     where k_calendar_date is not null
         and is_school_day = false
-
     group by k_bell_schedule
 ),
 
 missing_calendar_dates as (
     select
         k_bell_schedule,
-
         {{ edu_edfi_source.json_array_agg(
             'calendar_date',
             order_by='calendar_date'
         ) }} as missing_calendar_dates
-
     from bell_schedule_date_status
-
     where k_calendar_date is null
-
-    group by k_bell_schedule
-),
-bell_schedule_date_rollup as (
-    select
-        k_bell_schedule,
-        {{ edu_edfi_source.json_array_agg(
-            'calendar_date',
-            order_by='calendar_date'
-        ) }} as dates,
-        concat(
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 1
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'M' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 2
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'T' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 3
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'W' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 4
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'R' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 5
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'F' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 6
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'S' else ''
-            end,
-            case
-                when max(
-                    case
-                        when {{ day_of_week('calendar_date') }} = 7
-                        then 1 else 0
-                    end
-                ) = 1
-                then 'U' else ''
-            end
-        ) as inferred_weekdays
-    from bell_schedule_date_status
     group by k_bell_schedule
 ),
 formatted as (
@@ -173,11 +124,10 @@ formatted as (
         bell_schedules.end_time,
         bell_schedules.total_instructional_time,
         grade_levels.grade_levels,
-        bell_schedule_date_rollup.dates,
-        bell_schedule_date_rollup.inferred_weekdays,
-        array_min(bell_schedule_date_rollup.dates)::date as first_date,
-        array_max(bell_schedule_date_rollup.dates)::date as last_date,
-        size(bell_schedule_date_rollup.dates) as date_count,
+        bell_schedule_date_summary.inferred_weekdays,
+        bell_schedule_date_summary.first_date,
+        bell_schedule_date_summary.last_date,
+        bell_schedule_date_summary.date_count,
         non_school_dates.non_school_dates,
         missing_calendar_dates.missing_calendar_dates
 
@@ -190,14 +140,17 @@ formatted as (
     from bell_schedules
     left join grade_levels
         on grade_levels.k_bell_schedule = bell_schedules.k_bell_schedule
-    left join bell_schedule_date_rollup
-        on bell_schedule_date_rollup.k_bell_schedule = bell_schedules.k_bell_schedule
     join dim_school
         on bell_schedules.k_school = dim_school.k_school
+    left join bell_schedule_date_summary
+        on bell_schedule_date_summary.k_bell_schedule =
+        bell_schedules.k_bell_schedule
     left join non_school_dates
-        on non_school_dates.k_bell_schedule = bell_schedules.k_bell_schedule
+        on non_school_dates.k_bell_schedule =
+        bell_schedules.k_bell_schedule
     left join missing_calendar_dates
-        on missing_calendar_dates.k_bell_schedule = bell_schedules.k_bell_schedule
+        on missing_calendar_dates.k_bell_schedule =
+        bell_schedules.k_bell_schedule
 )
 select *
 from formatted

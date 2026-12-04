@@ -19,10 +19,12 @@ flattened as (
         case
             when start_time > end_time then true
             else false
-        end as has_end_time_before_start_time,
+        end as has_raw_end_time_before_start_time,
         -- Create military time columns for the time math
-        {{ to_military_time('start_time') }} as military_start_time,
-        {{ to_military_time('end_time') }} as military_end_time,
+        {{ normalize_meeting_start_time('start_time', 'end_time') }}
+            as military_start_time,
+        {{ normalize_meeting_end_time('start_time', 'end_time') }}
+            as military_end_time,
         timediff(MINUTE, concat('2020-01-01 ', military_start_time)::timestamp, concat('2020-01-01 ', military_end_time)::timestamp) as meeting_time_duration
     from stage_class_periods
     /* This purposefully has all rows flattened, even nulls. */

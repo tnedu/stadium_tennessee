@@ -33,6 +33,9 @@ course_level_chars as (
 section_chars as (
     select * from {{ ref('bld_ef3__section__wide_section_characteristics') }}
 ),
+schedule_summary as (
+    select * from {{ ref('bld_ef3__course_section_schedule_summary') }}
+),
 joined as (
     select 
         stg_ef3__sections.k_course_section,
@@ -80,7 +83,37 @@ joined as (
         stg_ef3__sections.section_type,
         stg_ef3__sections.available_credits,
         stg_ef3__sections.available_credit_type,
-        stg_ef3__sections.available_credit_conversion
+        stg_ef3__sections.available_credit_conversion,
+
+        -- section-wide scheduling metrics
+        coalesce(schedule_summary.has_students, false) as has_students,
+        schedule_summary.first_date,
+        schedule_summary.last_date,
+        schedule_summary.date_count,
+        schedule_summary.inferred_weekdays,
+        schedule_summary.total_scheduled_minutes,
+        schedule_summary.total_scheduled_minutes_without_overlap,
+        schedule_summary.avg_scheduled_minutes_per_day,
+        schedule_summary.avg_scheduled_minutes_without_overlap_per_day,
+
+        -- section-wide scheduling diagnostics
+        coalesce(
+            schedule_summary.has_overlapping_meeting_times,
+            false
+        ) as has_overlapping_meeting_times,
+
+        schedule_summary.non_school_dates,
+        schedule_summary.missing_calendar_dates,
+
+        coalesce(
+            schedule_summary.has_class_period_duplicate_dates,
+            false
+        ) as has_class_period_duplicate_dates,
+
+        coalesce(
+            schedule_summary.has_class_period_overlap,
+            false
+        ) as has_class_period_overlap
         
         -- custom data sources_columns
         {{ edu_wh.add_cds_columns(custom_data_sources=custom_data_sources) }}
@@ -93,6 +126,9 @@ joined as (
         on stg_ef3__sections.k_course_section = course_level_chars.k_course_section
     left join section_chars 
         on stg_ef3__sections.k_course_section = section_chars.k_course_section
+    left join schedule_summary
+        on schedule_summary.k_course_section =
+            stg_ef3__sections.k_course_section
 
     -- custom data sources
     {{ edu_wh.add_cds_joins_v1(custom_data_sources=custom_data_sources, driving_alias='stg_ef3__sections', join_cols=['k_course_section']) }}

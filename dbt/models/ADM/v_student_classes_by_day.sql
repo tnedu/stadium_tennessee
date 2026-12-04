@@ -21,7 +21,7 @@ select sm.k_student, sm.k_lea, sm.k_school, sm.k_school_calendar, sm.school_year
         else 0
     end as is_vocational_course
 from {{ ref('student_membership') }} sm
-left outer join {{ ref('edu_wh', 'fct_student_section_association') }} sec
+left outer join {{ ref('fct_student_section_association') }} sec
     on sec.k_student = sm.k_student
     and sec.k_school = sm.k_school
     /* The calendar date must be between the student's section dates. */

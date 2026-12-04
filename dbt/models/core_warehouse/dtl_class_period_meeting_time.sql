@@ -30,12 +30,11 @@ meeting_times as (
 ),
 formatted as (
     select 
-        {{ dbt_utils.generate_surrogate_key(
-            [
-                'meeting_times.k_class_period',
-                'meeting_times.start_time'
-            ]
-        ) }} as k_class_period_meeting_time,
+        {{ dbt_utils.generate_surrogate_key([
+            'meeting_times.k_class_period',
+            'meeting_times.start_time',
+            'meeting_times.end_time'
+        ]) }} as k_class_period_meeting_time,
         meeting_times.k_class_period,
         class_periods.tenant_code,
         class_periods.school_year,
@@ -43,7 +42,7 @@ formatted as (
         meeting_times.meeting_time_sequence,
         meeting_times.start_time,
         meeting_times.end_time,
-        meeting_times.has_end_time_before_start_time,
+        meeting_times.has_raw_end_time_before_start_time,
         meeting_times.military_start_time,
         meeting_times.military_end_time,
         meeting_times.meeting_time_duration
