@@ -54,7 +54,7 @@ primary_enrollments as (
     group by student_unique_id, school_year, prim_enroll_rank_id
 ),
 errors as (
-    /* Secondary enrollments require an open Primary enrollment. */
+    /* Secondary enrollments require an active Primary enrollment. */
     select s.k_student, s.k_school, s.k_school_calendar, s.school_id, s.student_unique_id, s.school_year, 
         s.entry_date, s.entry_grade_level, s.entry_type,
         s2.state_student_id as legacy_state_student_id,
