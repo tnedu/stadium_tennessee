@@ -34,6 +34,12 @@ models:
       +schema: build
     core_warehouse:
       +schema: wh
+      dim_class_period:
+        +enabled: false
+      dim_course_section:
+        +enabled: false
+      fct_student_section_association:
+        +enabled: false
   dbt_artifacts:
     +schema: dbt_run__audit
     +tags: ['bypass_rls']
@@ -93,6 +99,20 @@ vars:
 
   # custom intersections of other demographic groupings
   'edu:stu_demos:intersection_groups': Null
+
+  # boolean expressions used to determine whether a section is schedule exempt
+  # evaluated using macro course_section_is_schedule_exempt() and added to dim_course_section
+  'edu:section:schedule_exempt_conditions':
+    - educational_environment_type <=> 'P'
+
+  # boolean that will constrain the student section dates by their enrollment dates
+  'edu:schedule:bound_student_schedule_dates_by_school_enrollment': true
+  
+  # additional fields to be added to the various grains within the schedule objects
+  'edu:schedule:object_fields':
+    course_section:
+      - is_cte
+      - cte_cluster
 
   #tdoe business rule vars
   'tdoe:status_columns_config':
