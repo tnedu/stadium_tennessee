@@ -16,13 +16,13 @@ with brule as (
         and rule_model = '{{ this.identifier }}'
 ),
 staff_ed_orgs as (
-    select seoea.k_staff, seoea.staff_unique_id, seoea.api_year, seoea.ed_org_id
+    select seoea.k_staff, seoea.staff_unique_id, seoea.api_year, case when seoea.k_school is not null then {{ get_district_from_school_id('seoea.ed_org_id') }} else seoea.ed_org_id end as ed_org_id
     from {{ ref('stg_ef3__staff_education_organization_employment_associations') }} seoea
     union
-    select seoaa.k_staff, seoaa.staff_unique_id, seoaa.api_year, {{ get_district_from_school_id('seoaa.ed_org_id') }} as ed_org_id
+    select seoaa.k_staff, seoaa.staff_unique_id, seoaa.api_year, case when seoaa.k_school is not null then {{ get_district_from_school_id('seoaa.ed_org_id') }} else seoaa.ed_org_id end as ed_org_id
     from {{ ref('stg_ef3__staff_education_organization_assignment_associations') }} seoaa
     union
-    select seoca.k_staff, seoca.staff_unique_id, seoca.api_year, seoca.ed_org_id
+    select seoca.k_staff, seoca.staff_unique_id, seoca.api_year, case when seoca.k_school is not null then {{ get_district_from_school_id('seoca.ed_org_id') }} else seoca.ed_org_id end as ed_org_id
     from {{ ref('stg_ef3__staff_education_organization_contact_associations') }} seoca
     union
     select ssa.k_staff, ssa.staff_unique_id, ssa.api_year, {{ get_district_from_school_id('ssa.school_id') }} as ed_org_id
