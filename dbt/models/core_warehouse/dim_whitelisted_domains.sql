@@ -13,10 +13,13 @@
 
 with source_whitelist as (
     select DistrictNumber as district_number,
-           school_year_start,
-           school_year_end,
-           lower(trim(regexp_replace(EmailDomain, '^@', ''))) as email_domain,
-           Active as is_active,
+           BeginSchoolYear as school_year_start,
+           EndSchoolYear as school_year_end,
+           lower(regexp_replace(trim(EmailDomain), '^@', '')) as email_domain,
+           case upper(trim(Active))
+               when 'A' then 'Active'
+               when 'I' then 'Inactive'
+           end as active_status,
            CreatedDateUTC as created_date_utc,
            ModifiedDateUTC as modified_date_utc
     from {{ source('identity', 'whitelisteddomains') }}
@@ -45,6 +48,6 @@ select
       school_year_start,
       school_year_end,
       email_domain,
-      is_active,
+      active_status,
       created_date_utc 
 from whitelist
