@@ -17,7 +17,8 @@ with source_whitelist as (
            school_year_end,
            lower(trim(regexp_replace(EmailDomain, '^@', ''))) as email_domain,
            Active as is_active,
-           CreatedDateUTC as created_date_utc
+           CreatedDateUTC as created_date_utc,
+           ModifiedDateUTC as modified_date_utc
     from {{ source('identity', 'whitelisteddomains') }}
 ),
 /*
