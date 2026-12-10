@@ -16,11 +16,11 @@ with brule as (
         and rule_model = '{{ this.identifier }}'
 ),
 stg_staff_school_assoc as (
-    select distinct ssa.k_staff, ssa.k_school, ssa.api_year, cast(ssa.api_year as int) as school_year, ssa.school_id, ssa.staff_unique_id,
+    select distinct ssa.k_staff, ssa.k_school, cast(ssa.school_year as int) as school_year, ssa.school_id, ssa.staff_unique_id,
         brule.tdoe_error_code, brule.tdoe_severity
     from {{ ref('stg_ef3__staff_school_associations') }} ssa
     join brule
-        on cast(ssa.api_year as int) between brule.error_school_year_start and brule.error_school_year_end
+        on cast(ssa.school_year as int) between brule.error_school_year_start and brule.error_school_year_end
 ),
 errors as (
     select ssa.k_staff, ssa.k_school, ssa.school_year, ssa.school_id as ed_org_id, ssa.staff_unique_id,
@@ -35,7 +35,7 @@ errors as (
         from {{ ref('stg_ef3__staff_education_organization_assignment_associations') }} seoaa
         where seoaa.k_staff = ssa.k_staff
             and seoaa.k_school = ssa.k_school
-            and seoaa.api_year = ssa.api_year
+            and cast(seoaa.school_year as int) = ssa.school_year
     )
 )
 select *
