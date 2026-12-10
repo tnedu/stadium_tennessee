@@ -15,11 +15,17 @@ with brule as (
     where br.tdoe_error_code = {{ error_code }}
         and rule_model = '{{ this.identifier }}'
 ),
+schools as (
+    select sch.k_school, sch.k_lea, sch.lea_id
+    from {{ ref('stg_ef3__schools') }} sch
+),
 stg_school_assignments as (
     select seoaa.k_staff, seoaa.k_lea, seoaa.k_school, cast(seoaa.school_year as int) as school_year, seoaa.ed_org_id, seoaa.staff_unique_id, seoaa.begin_date, seoaa.staff_classification,
-        {{ get_district_from_school_id('seoaa.ed_org_id') }} as district_id,
+        sch.k_lea as district_k_lea, sch.lea_id as district_id,
         brule.tdoe_error_code, brule.tdoe_severity
     from {{ ref('stg_ef3__staff_education_organization_assignment_associations') }} seoaa
+    join schools sch
+        on sch.k_school = seoaa.k_school
     join brule
         on cast(seoaa.school_year as int) between brule.error_school_year_start and brule.error_school_year_end
     where seoaa.k_school is not null
@@ -36,8 +42,7 @@ errors as (
         select 1
         from {{ ref('stg_ef3__staff_education_organization_employment_associations') }} seoea
         where seoea.k_staff = sa.k_staff
-            and seoea.k_school is null
-            and seoea.ed_org_id = sa.district_id
+            and seoea.k_lea = sa.district_k_lea
             and cast(seoea.school_year as int) = sa.school_year
     )
 )

@@ -36,8 +36,7 @@ errors as (
         select 1
         from {{ ref('stg_ef3__staff_education_organization_employment_associations') }} seoea
         where seoea.k_staff = da.k_staff
-            and seoea.k_school is null
-            and seoea.ed_org_id = da.ed_org_id
+            and seoea.k_lea = da.k_lea
             and cast(seoea.school_year as int) = da.school_year
     )
 )
