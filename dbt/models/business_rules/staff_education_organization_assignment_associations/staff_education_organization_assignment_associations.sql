@@ -6,7 +6,5 @@
 }}
 
 select *
-from {{ ref('4100_full_time_equivalency_values') }}
-union
-select *
-from {{ ref('4101_order_of_assignment_values') }}
+from {{ ref('staff_education_organization_assignment_associations_errors_unioned') }}
+where tdoe_severity != 'potential'
