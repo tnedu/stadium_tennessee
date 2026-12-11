@@ -27,10 +27,7 @@ stg_student_school_associations as (
 ),
 primary_enroll_incl_exit_date as (
     select k_student, entry_date, exit_withdraw_date,
-        case when exit_withdraw_date is not null
-             then date_sub(exit_withdraw_date, 1)
-             else to_date('9999-12-31', 'yyyy-MM-dd')
-        end as exit_date
+        coalesce( date_sub(exit_withdraw_date, 1), to_date('9999-12-31', 'yyyy-MM-dd') ) as exit_date
     from stg_student_school_associations
     where is_primary_school = true
 ),
@@ -61,14 +58,12 @@ primary_enrollments as (
     from primary_islands
     group by k_student, prim_enroll_rank_id
 ),
-secondary_enrollments_incl_exit_date as (
+secondary_enrollments as (
     select *,
-        case when exit_withdraw_date is not null
-             then date_sub(exit_withdraw_date, 1)
-             else to_date('9999-12-31', 'yyyy-MM-dd')
-        end as inclusive_sec_exit_date
+        coalesce( date_sub(exit_withdraw_date, 1), to_date('9999-12-31', 'yyyy-MM-dd')) as inclusive_sec_exit_date
     from stg_student_school_associations
     where is_primary_school = false
+        and entry_date < coalesce(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))
 ),
 errors as (
     /* Secondary enrollments require an active Primary enrollment. */
@@ -81,11 +76,10 @@ errors as (
             '. Student Service School: ', s.school_id) as error,
         {{ severity_to_severity_code_case_clause('s.tdoe_severity') }},
         s.tdoe_severity
-    from secondary_enrollments_incl_exit_date s
+    from secondary_enrollments s
     join {{ ref('stg_ef3__students') }} s2
         on s2.k_student = s.k_student
-    where s.entry_date <= s.inclusive_sec_exit_date
-        and not exists (
+    where not exists (
             select 1
             from primary_enrollments p
             where p.k_student = s.k_student
