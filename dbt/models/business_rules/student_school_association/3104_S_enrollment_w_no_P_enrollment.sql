@@ -25,15 +25,22 @@ stg_student_school_associations as (
         on cast(ssa.school_year as int)
            between brule.error_school_year_start and brule.error_school_year_end
 ),
-primary_enroll_ordered as (
-    select student_unique_id, school_year, entry_date,
-        ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd')) as exit_date,
-        max(ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))) over (
-            partition by student_unique_id, school_year
-            order by entry_date, ifnull(exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))
-            rows between unbounded preceding and 1 preceding) as prev_max_exit
+primary_enroll_dates as (
+    select student_unique_id, school_year, entry_date, exit_withdraw_date,
+        case when exit_withdraw_date is not null
+             then date_sub(exit_withdraw_date, 1)
+             else to_date('9999-12-31', 'yyyy-MM-dd')
+        end as exit_date
     from stg_student_school_associations
     where is_primary_school = true
+),
+primary_enroll_ordered as (
+    select *,
+        max(exit_date) over (
+            partition by student_unique_id, school_year
+            order by entry_date, exit_date
+            rows between unbounded preceding and 1 preceding) as prev_max_exit
+    from primary_enroll_dates
 ),
 primary_islands as (
     /* New island starts when there is a gap of 1+ days after all prior primary enrollments */
@@ -74,7 +81,7 @@ errors as (
             where p.school_year = s.school_year
                 and p.student_unique_id = s.student_unique_id
                 and s.entry_date >= p.p_entry_date
-                and ifnull(s.exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd')) <=
+                and ifnull(date_sub(s.exit_withdraw_date, 1), to_date('9999-12-31', 'yyyy-MM-dd')) <=
                     ifnull(p.p_exit_withdraw_date, to_date('9999-12-31', 'yyyy-MM-dd'))
         )
 )
