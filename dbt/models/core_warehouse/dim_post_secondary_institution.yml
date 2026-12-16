@@ -1,0 +1,55 @@
+version: 2
+
+
+models:
+  - name: dim_post_secondary_institution
+    description: >
+      ##### Overview:
+      This dimension table defines post-secondary institutions.
+
+
+      ##### Primary Key:
+      `k_post_secondary_institution` -- There is one record per post-secondary institution.
+
+
+    config:
+      tags: ['core']
+    columns:
+      - name: k_post_secondary_institution
+        description: Defining key for post-secondary institutions.
+        tests:
+          - unique
+      - name: tenant_code
+      - name: psi_id
+        description: The identifier for the post-secondary institution.
+      - name: psi_name
+        description: The name of the post-secondary institution.
+      - name: psi_short_name
+        description: The short name of the post-secondary institution.
+      - name: administrative_funding_control
+      - name: post_secondary_institution_level
+      - name: operational_status
+        description: >
+          The operational status of the post-secondary institution.
+          e.g., Active, Inactive, or Future.
+      - name: web_site
+        description: The website of the post-secondary institution.
+      - name: address_type
+        description: >
+          The type of address for the post-secondary institution.
+          e.g., Physical or Mailing.
+      - name: street_address
+        description: The street address of the post-secondary institution.
+      - name: city
+        description: The city of the post-secondary institution.
+      - name: name_of_county
+      - name: state_code
+        description: The state code of the post-secondary institution address.
+      - name: postal_code
+        description: The postal code of the post-secondary institution address.
+      - name: building_site_number
+      - name: locale
+      - name: congressional_district
+      - name: county_fips_code
+      - name: latitude
+      - name: longitude
