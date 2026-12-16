@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: fct_staff_employment_association
+    description: >
+      ##### Overview:
+        Employment associations between staff and education organizations (district or school),
+        including employment status, hire and end dates, credentials, wages, and separation details.
+        School-level employment is rolled up to its governing district through `k_lea`.
+
+      ##### Primary Key:
+        `fct_staff_employment_association_pk` - There is a record per staff member (k_staff), per 
+        district (k_lea), per hire date (hire_date), per employment status (employment_status).
+
+    config:
+      tags: ['core']
+    columns:
+      - name: k_staff_employment_association
+        description: >
+          Generated primary key from tenant code, school year, staff unique ID,
+          education organization ID, hire date, and employment status.
+        tests:
+          - unique
+          - not_null
+      - name: k_staff
+        description: Association to a single staff member.
+        tests:
+          - not_null
+      - name: k_lea
+        description: >
+          Association to the district. For school-level employment, this is the
+          district that governs the school.
+        tests:
+          - not_null
+      - name: k_school
+        description: Association to a single school. Null when employment is at the district level.
+      - name: employed_by
+        description: Whether the employment association is at the 'School' or 'District' level.
+      - name: tenant_code
+        description: Code identifying the Ed-Fi tenant the record was sourced from.
+      - name: school_year
+        description: School year specified by year, e.g. the 2021-2022 year would be 2022.
+      - name: employment_status
+        description: Descriptor for the staff member's employment status (e.g. Employed full-time, 
+          Employed part-time, Substitute/temporary, Volunteer).
+        tests:
+          - not_null
+      - name: credential_identifier
+        description: Identifier of the credential associated with this employment.
+      - name: credential_state
+        description: State that issued the credential associated with this employment.
+      - name: department
+        description: Department or unit the staff member is employed in.
+      - name: hire_date
+        description: Date the staff member was hired or rehired at the education organization.
+        tests:
+          - not_null
+      - name: end_date
+        description: Date the employment ended. Null when the employment is ongoing.
+      - name: full_time_equivalency
+        description: Ratio of the staff member's hours to a full-time position.
+      - name: hourly_wage
+        description: Hourly wage for this employment.
+      - name: annual_wage
+        description: Annual wage for this employment.
+      - name: offer_date
+        description: Date the employment offer was made.
+      - name: separation
+        description: Descriptor for the type of separation from employment.
+      - name: separation_reason
+        description: Descriptor for the reason for separation from employment.
+      - name: tdoe_severity_code
+        description: Numeric TDOE data error severity code for this record.
+      - name: tdoe_severity
+        description: TDOE data error severity label for this record.
