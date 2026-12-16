@@ -27,7 +27,9 @@ models:
       - name: psi_short_name
         description: The short name of the post-secondary institution.
       - name: administrative_funding_control
+        description: The administrative funding control of the post-secondary institution.
       - name: post_secondary_institution_level
+        description: The level of the post-secondary institution.
       - name: operational_status
         description: >
           The operational status of the post-secondary institution.
@@ -43,13 +45,20 @@ models:
       - name: city
         description: The city of the post-secondary institution.
       - name: name_of_county
+        description: The name of the county of the post-secondary institution address.
       - name: state_code
         description: The state code of the post-secondary institution address.
       - name: postal_code
         description: The postal code of the post-secondary institution address.
       - name: building_site_number
+        description: The building site number of the post-secondary institution.
       - name: locale
+        description: The locale of the post-secondary institution.
       - name: congressional_district
+        description: The congressional district of the post-secondary institution.
       - name: county_fips_code
+        description: The FIPS code of the county of the post-secondary institution address.
       - name: latitude
+        description: The latitude of the post-secondary institution address.
       - name: longitude
+        description: The longitude of the post-secondary institution address.
