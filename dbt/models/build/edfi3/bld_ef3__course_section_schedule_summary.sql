@@ -5,7 +5,13 @@
   )
 }}
 
-with daily_schedules as (
+with course_sections as (
+    select
+        k_course_section
+    from {{ ref('stg_ef3__sections') }}
+),
+
+daily_schedules as (
     select *
     from {{ ref('bld_ef3__course_section_daily_schedule') }}
 ),
@@ -244,7 +250,7 @@ section_students as (
 
 formatted as (
     select
-        metrics.k_course_section,
+        sections.k_course_section,
 
         coalesce(
             section_students.has_students,
@@ -280,31 +286,35 @@ formatted as (
             false
         ) as has_class_period_overlap
 
-    from section_schedule_metrics metrics
+    from course_sections sections
+
+    left join section_schedule_metrics metrics
+        on metrics.k_course_section =
+            sections.k_course_section
 
     left join section_class_period_issues class_period_issues
         on class_period_issues.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 
     left join section_duplicate_date_issues duplicate_date_issues
         on duplicate_date_issues.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 
     left join non_school_dates
         on non_school_dates.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 
     left join missing_calendar_dates
         on missing_calendar_dates.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 
     left join section_class_period_overlaps
         on section_class_period_overlaps.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 
     left join section_students
         on section_students.k_course_section =
-            metrics.k_course_section
+            sections.k_course_section
 )
 
 select *
