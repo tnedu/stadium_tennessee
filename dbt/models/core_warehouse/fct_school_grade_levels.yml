@@ -1,0 +1,41 @@
+version: 2
+
+
+models:
+  - name: fct_school_grade_levels
+    description: >
+      ##### Overview:
+      This fact table defines the grade levels associated with each school.
+
+
+      ##### Primary Key:
+      `k_school` + `grade_level` -- There is one record per school and grade level.
+
+
+      ##### Foreign Keys:
+      `k_school` -- References `dim_school.k_school`.
+
+
+      ##### Important Business Rules:
+      `dim_school` represents a school across all school years and therefore does not include `school_year` as part of its grain. 
+      This fact table is school-year dependent and should be used when determining which grade levels were offered by a school in 
+      a particular year.
+
+      Grade-level attributes may be supplied through the optional `xwalk_grade_levels` seed. If a grade level does not have a matching 
+      crosswalk record, the original `grade_level` is retained and the crosswalk-derived columns are null.  
+
+
+
+    config:
+      tags: []
+    columns:
+      - name: tenant_code
+        description: "Code defining the Tenant (may be an LEA, SEA, etc.) of the EdFi ODS from which this record was pulled."
+      - name: k_school
+        description: "Unique cross-year key for the school, foreign key reference to `dim_school`."
+      - name: grade_level
+        description: The grade level associated with the school.
+      - name: grade_level_short
+        description: The short representation of the grade level.
+      - name: grade_level_integer
+        description: The integer representation of the grade level.
