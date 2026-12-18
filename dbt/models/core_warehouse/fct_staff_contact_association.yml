@@ -1,0 +1,67 @@
+version: 2
+
+models:
+  - name: fct_staff_contact_association
+    description: >
+      This table provides contact information (title, type and email
+      address) for staff associated with education organizations (LEAs
+      or schools). Only staff that exist in dim_staff are included
+      (inner join). One of k_lea or k_school is populated,
+      depending on whether the contact association is made at the LEA
+      or school level.
+
+      Rows represent a staff member, education organization, contact
+      title and email address.
+
+      *Primary Key:* fct_staff_contact_association_pk - k_staff, ed_org_id, contact_title, email_address
+
+    columns:
+      - name: k_staff
+        description: >
+          Key for the staff member, foreign key reference to dim_staff.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_staff')
+                field: k_staff
+      - name: k_lea
+        description: >
+          Key for the LEA, foreign key reference to dim_lea. Populated
+          when the contact association is at the LEA level.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_lea')
+                field: k_lea
+      - name: k_school
+        description: >
+          Key for the school, foreign key reference to dim_school.
+          Populated when the contact association is at the school level.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_school')
+                field: k_school
+      - name: tenant_code
+        description: >
+          Code defining the tenant (may be an LEA, SEA, etc.) of the Ed-Fi
+          ODS from which this record was pulled.
+      - name: school_year
+        description: "{{ doc('school_year_ods_pull') }}"
+      - name: ed_org_id
+        description: >
+          Identifier of the education organization (LEA or school) the
+          staff contact is associated with.
+        data_tests:
+          - not_null
+      - name: contact_title
+        description: The title associated with the staff contact.
+        data_tests:
+          - not_null
+      - name: contact_type
+        description: The type of staff contact.
+      - name: email_address
+        description: The email address associated with the staff contact.
+        data_tests:
+          - not_null
