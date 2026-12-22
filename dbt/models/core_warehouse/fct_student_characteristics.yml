@@ -1,0 +1,53 @@
+version: 2
+
+
+models:
+  - name: fct_student_characteristics
+    description: >
+      ##### Overview:
+      This fact table defines student characteristics associated with students at the LEA level.
+
+
+      ##### Primary Key:
+      `k_student_characteristic` -- There is one record per student, LEA, student characteristic, and begin date.
+
+
+      ##### Foreign Keys:
+      `k_student` -- References `dim_student.k_student`.
+
+
+      ##### Business Rules:
+      - Records must have a non-null `k_lea` and `student_characteristic`.
+      - Students must exist in `dim_student`, matching on `tenant_code` and `k_student`.
+      - `k_student_characteristic` is generated from `k_student`, `k_lea`, `student_characteristic`, and `begin_date`.
+      - `k_student_characteristic` and `k_student` must not be null.
+      - `k_student_characteristic` must be unique.
+
+
+    config:
+      tags: []
+    columns:
+      - name: tenant_code
+        description: The tenant code associated with the student characteristic record.
+      - name: school_year
+        description: >
+          School year specified by Spring year.
+          e.g., the 2021-2022 year would be 2022.
+      - name: k_student
+        description: Association to the student.
+      - name: k_student_xyear
+        description: The student key associated with the school year.
+      - name: ed_org_id
+        description: The identifier for the education organization associated with the student characteristic.
+      - name: k_lea
+        description: Association to the LEA.
+      - name: k_student_characteristic
+        description: Defining key for student characteristics. Surrogate key for [`k_student` + `k_lea` + `student_characteristic` + `begin_date`]
+        tests:
+          - unique
+      - name: student_characteristic
+        description: The characteristic associated with the student.
+      - name: begin_date
+        description: The begin date of the student characteristic.
+      - name: end_date
+        description: The end date of the student characteristic.
