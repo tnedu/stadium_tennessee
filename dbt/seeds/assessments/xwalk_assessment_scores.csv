@@ -1,1 +1,23 @@
 assessment_identifier,namespace,original_score_name,normalized_score_name
+MATH,uri://tdoe.edu/,Raw score,Other
+ELA,uri://tdoe.edu/,Raw score,Other
+MATH,uri://tdoe.edu/,Scale score,Other
+MATH,uri://tdoe.edu/,Composite Score,composite_score
+MATH,uri://tdoe.edu/,Percentile,percentile
+MATH,uri://tdoe.edu/,Percentile rank,percentile_rank
+MATH,uri://tdoe.edu/,Standard error measurement,sem
+MATH,uri://tdoe.edu/,Lexile Measure,lexile
+MATH,uri://tdoe.edu/,Quantile Measure,quantile
+MATH,uri://tdoe.edu/,Proficiency level,performance_level
+MATH,uri://tdoe.edu/,Achievement/proficiency level,performance_level
+MATH,uri://tdoe.edu/,Composite Rating,composite_rating
+MATH,uri://tdoe.edu/,Growth/value-added/indexing,growth_value_added
+MATH,uri://tdoe.edu/,Normal curve equivalent,normal_curve_equivalent
+MATH,uri://tdoe.edu/,Number score,number_score
+MATH,uri://tdoe.edu/,Other,other_score
+MATH,uri://tdoe.edu/,RIT scale score,rit_scale_score
+MATH,uri://tdoe.edu/,Stanine score,stanine_score
+MATH,uri://tdoe.edu/,T-score,t_score
+MATH,uri://tdoe.edu/,Theta,theta
+MATH,uri://tdoe.edu/,Vertical Scale Score,vertical_scale_score
+MATH,uri://tdoe.edu/,Z-score,z_score
