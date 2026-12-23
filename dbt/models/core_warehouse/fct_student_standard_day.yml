@@ -1,0 +1,54 @@
+version: 2
+
+
+models:
+  - name: fct_student_standard_day
+    description: >
+      ##### Overview:
+      This fact table contains student standard day records from student school attendance events and student school associations.
+      Each record includes the student, school, standard day start and end dates, and duration.
+
+
+      ##### Primary Key:
+      `k_student` + `k_school` + `student_unique_id` + `ssd_date_start` -- Composite primary key for student standard day records.
+
+
+      ##### Foreign Keys:
+      `k_student` -- References `dim_student.k_student`.
+      `k_school` -- References `dim_school.k_school`.
+
+
+      ##### Business Rules:
+      - Student standard day records are sourced from `stg_ef3__student_school_attendance_events` and `stg_ef3__student_school_associations`.
+      - Attendance event records are included only when `attendance_event_category` = 'Student Standard Day'.
+      - Standard day records from student school associations are extracted from the `studentStandardDays` array.
+      - `ssd_date_start` is populated from `attendance_event_date` or `effectiveDate`, depending on the source.
+      - `ssd_date_end` is calculated as one day before the next standard day start date for the same student and school.
+      - If no subsequent standard day start date exists, `ssd_date_end` is set to June 30 of the `school_year`.
+      - `ssd_duration` is populated from `school_attendance_duration` or `studentStandardDayDuration`, depending on the source.
+      - Records from both sources are combined using UNION ALL.
+      - `k_student`, `k_school`, `student_unique_id`, and `ssd_date_start` must not be null.
+      - The combination of `k_student`, `k_school`, `student_unique_id`, and `ssd_date_start` forms the primary key.
+
+
+    config:
+      tags: []
+    columns:
+      - name: k_student
+        description: Student key associated with the standard day record.
+      - name: k_student_xyear
+        description: Student school-year key from the source record.
+      - name: k_school
+        description: School key associated with the standard day record.
+      - name: tenant_code
+        description: Tenant code from the source record.
+      - name: school_year
+        description: School year associated with the student standard day record.
+      - name: student_unique_id
+        description: Student unique identifier from the source record.
+      - name: ssd_date_start
+        description: Start date of the student standard day period.
+      - name: ssd_date_end
+        description: End date of the student standard day period.
+      - name: ssd_duration
+        description: Student standard day duration from the source record.
