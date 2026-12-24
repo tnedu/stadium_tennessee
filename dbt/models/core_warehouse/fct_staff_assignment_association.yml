@@ -1,0 +1,63 @@
+version: 2
+
+models:
+  - name: fct_staff_assignment_association
+    description: >
+      One row per staff member, education organization, begin date, and staff classification.
+      Built from stg_ef3__staff_education_organization_assignment_associations and joined to dim_staff.
+    config:
+      tags: ['core', 'staff']
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - k_staff
+            - ed_org_id
+            - begin_date
+            - staff_classification
+    columns:
+      - name: k_staff
+        description: Surrogate key for the staff member. Foreign key to dim_staff (enforced by inner join).
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_staff')
+              field: k_staff
+      - name: k_lea
+        description: Surrogate key for the LEA (district). Null when the ed org is a school.
+        data_tests:
+          - relationships:
+              to: ref('dim_lea')
+              field: k_lea
+      - name: k_school
+        description: Surrogate key for the school. Null when the ed org is an LEA.
+        data_tests:
+          - relationships:
+              to: ref('dim_school')
+              field: k_school
+      - name: ed_org_id
+        description: Education organization identifier for the assignment.
+      - name: tenant_code
+        description: Tenant identifier for the source Ed-Fi instance.
+      - name: school_year
+        description: School year of the source Ed-Fi record.
+      - name: k_staff_employment_association
+        description: >
+          Surrogate key for the related staff education organization employment association.
+          Built from tenant_code, school_year, staffUniqueId, educationOrganizationId, hireDate,
+          and employmentStatusDescriptor. Null when there is no employment reference.
+      - name: position_title
+        description: Title of the position held by the staff member in this assignment.
+      - name: begin_date
+        description: Date the assignment started.
+      - name: end_date
+        description: Date the assignment ended, if any.
+      - name: full_time_equivalency
+        description: Full-time equivalency (FTE) ratio for the assignment.
+      - name: order_of_assignment
+        description: Order of this assignment when the staff member has more than one.
+      - name: staff_classification
+        description: Staff classification descriptor value (for example, Teacher or Principal).
+      - name: credential_identifier
+        description: Identifier of the credential tied to the assignment.
+      - name: credential_state
+        description: State that issued the credential tied to the assignment.
